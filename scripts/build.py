@@ -25,19 +25,45 @@ def read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def write_bundle(filename: str, variable: str, data: dict) -> None:
+    payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"))
+    (ROOT / "assets/data" / filename).write_text(
+        f"window.{variable} = {payload};\n", encoding="utf-8", newline="\n"
+    )
+
+
+def vector_game_data(export: dict) -> dict:
+    """Keep the original vectors in the download and ship only the game inputs."""
+    characters = {c["id"]: c for c in export["characters"]}
+    missions = []
+    for row in export["missions"]:
+        mission = {k: row[k] for k in ("title", "start", "target", "par_moves", "max_distance", "briefing")}
+        for role in ("start", "target"):
+            key = f"{role}_desc"
+            if row.get(key) and row[key] != characters[row[role]]["description"]:
+                mission[key] = row[key]
+        missions.append(mission)
+    return {
+        "characters": [{k: c[k] for k in ("id", "label", "category", "description", "x", "y", "z")}
+                       for c in characters.values()],
+        "palette": [{
+            "category": group["category"],
+            "words": [{k: word[k] for k in ("word", "dx", "dy", "dz")} for word in group["words"]],
+        } for group in export["palette"]],
+        "missions": missions,
+    }
+
+
 def header(config: dict, prefix: str, current: str) -> str:
     routes = [
-        ("home", "index.html", "Journal", None),
-        ("explore", "explore/index.html", "Networks", None),
-        ("games", "index.html#games", "Laboratory", None),
+        ("home", "index.html", "Journal"),
+        ("explore", "explore/index.html", "Networks"),
+        ("games", "index.html#games", "Laboratory"),
     ]
     items = []
-    for key, url, label, week in routes:
+    for key, url, label in routes:
         active = ' aria-current="page"' if key == current else ''
-        if week:
-            items.append(f'<a href="{prefix}{url}" class="nav-game-link"{active}><span class="nav-game-title">{label}</span><small class="nav-game-badge">{week}</small></a>')
-        else:
-            items.append(f'<a href="{prefix}{url}"{active}>{label}</a>')
+        items.append(f'<a href="{prefix}{url}"{active}>{label}</a>')
     links = ''.join(items)
     mark = '<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3v34M3 20h34M8 8l24 24M8 32 32 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg>'
     issues = ''.join(f'<a href="{prefix}{escape(w["path"], quote=True)}"' + (' aria-current="page"' if current == f'week{w["number"]}' else '') + f'><span>{w["number"]:02}</span> Week {w["number"]}</a>' for w in config["weeks"] if w["status"] == "published")
@@ -107,43 +133,22 @@ def hero_svg(network: dict, summary: dict) -> str:
     return "\n".join(parts) + "\n"
 
 
-def week5_svg(data: dict, *, cover: bool = False) -> str:
-    """Draw exact frozen counts; a logarithmic axis makes the survivors legible."""
-    if cover:
-        x = lambda n: 40 + (n - 8) / 52 * 360
-        y = lambda n: 250 - math.log10(max(1, n)) / 5 * 190
-        points = ' '.join(f'{x(r["length"]):.2f},{y(r["pairs"]):.2f}' for r in data['thresholds'])
-        parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 315" role="img" aria-label="Matching article pairs: 40,570 at eight shared words, 71 at twenty, and 13 at forty. Vertical counts use a logarithmic scale.">',
-                 '<text x="40" y="24" fill="#ead0cd" font-size="12" font-family="monospace">MATCHING PAIRS / LOG SCALE</text>',
-                 '<path d="M40 60H420M40 250H420" stroke="#ead0cd" stroke-opacity=".25"/>',
-                 f'<polyline points="{points}" fill="none" stroke="#f4f0e8" stroke-width="3"/>']
-        for length in (8, 20, 40, 60):
-            row = next(r for r in data['thresholds'] if r['length'] == length)
-            xx, yy = x(length), y(row['pairs'])
-            parts.append(f'<circle cx="{xx}" cy="{yy}" r="4" fill="#f4f0e8"/><text x="{xx}" y="277" text-anchor="middle" fill="#ead0cd" font-family="monospace" font-size="14">{length}</text>')
-            if length != 60:
-                parts.append(f'<text x="{xx+10}" y="{yy-17}" fill="#f4f0e8" font-family="Georgia" font-size="32">{row["pairs"]:,}</text>')
-        parts.append('<text x="220" y="309" text-anchor="middle" fill="#ead0cd" font-family="monospace" font-size="12">MINIMUM SHARED WORDS</text></svg>')
-        return ''.join(parts)
-    x = lambda n: 82 + (n - 8) / 52 * 810
-    y = lambda n: 335 - math.log10(max(1, n)) / 5 * 270
-    color = '#f4f0e8' if cover else '#8d293d'
-    muted = '#ead0cd' if cover else '#64645b'
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="w5-static-title w5-static-desc">',
-             '<title id="w5-static-title">How longer shared phrases shrink the overlap</title>',
-             '<desc id="w5-static-desc">Matching unordered article pairs: 40,570 at eight words, 71 at twenty, 13 at forty, 8 at sixty. Vertical counts use a logarithmic scale. All 303 frozen articles are included.</desc>']
-    for count in (1, 10, 100, 1000, 10000, 100000):
-        yy = y(count)
-        parts.append(f'<path d="M82 {yy:.2f}H914" stroke="{muted}" opacity=".25" stroke-dasharray="2 6"/><text x="66" y="{yy+5:.2f}" text-anchor="end" fill="{muted}" font-size="14" font-family="monospace">{count:,}</text>')
+def week5_svg(data: dict) -> str:
+    """Draw the cover chart when Week 5 is the latest issue."""
+    x = lambda n: 40 + (n - 8) / 52 * 360
+    y = lambda n: 250 - math.log10(max(1, n)) / 5 * 190
     points = ' '.join(f'{x(r["length"]):.2f},{y(r["pairs"]):.2f}' for r in data['thresholds'])
-    parts.append(f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="4"/>')
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 315" role="img" aria-label="Matching article pairs: 40,570 at eight shared words, 71 at twenty, and 13 at forty. Vertical counts use a logarithmic scale.">',
+             '<text x="40" y="24" fill="#ead0cd" font-size="12" font-family="monospace">MATCHING PAIRS / LOG SCALE</text>',
+             '<path d="M40 60H420M40 250H420" stroke="#ead0cd" stroke-opacity=".25"/>',
+             f'<polyline points="{points}" fill="none" stroke="#f4f0e8" stroke-width="3"/>']
     for length in (8, 20, 40, 60):
         row = next(r for r in data['thresholds'] if r['length'] == length)
         xx, yy = x(length), y(row['pairs'])
-        parts.append(f'<circle cx="{xx}" cy="{yy}" r="5" fill="{color}"/><text x="{xx}" y="365" text-anchor="middle" fill="{muted}" font-family="monospace" font-size="16">{length}</text>')
+        parts.append(f'<circle cx="{xx}" cy="{yy}" r="4" fill="#f4f0e8"/><text x="{xx}" y="277" text-anchor="middle" fill="#ead0cd" font-family="monospace" font-size="14">{length}</text>')
         if length != 60:
-            parts.append(f'<text x="{xx+15}" y="{yy-15}" fill="{color}" font-family="Georgia" font-size="31">{row["pairs"]:,}</text>')
-    parts.append('<text x="82" y="28" fill="' + muted + '" font-family="monospace" font-size="13">ARTICLE PAIRS / LOG SCALE</text><text x="500" y="405" text-anchor="middle" fill="' + muted + '" font-family="monospace" font-size="13">MINIMUM CONSECUTIVE WORDS SHARED</text></svg>')
+            parts.append(f'<text x="{xx+10}" y="{yy-17}" fill="#f4f0e8" font-family="Georgia" font-size="32">{row["pairs"]:,}</text>')
+    parts.append('<text x="220" y="309" text-anchor="middle" fill="#ead0cd" font-family="monospace" font-size="12">MINIMUM SHARED WORDS</text></svg>')
     return ''.join(parts)
 
 
@@ -307,9 +312,7 @@ def render() -> list[Path]:
         f'<li><button class="rank-button inspect-character" data-character="{escape(n["id"], quote=True)}"><span class="rank-number">{i:02}</span><span class="rank-name">{escape(n["label"])}</span><strong>{n["value"]}</strong><i class="rank-bar" style="width:{n["value"]/spider["in_degree"]*100:.2f}%"></i></button></li>'
         for i, n in enumerate(summary["top_in"][:5], 1)) + '</ol>'
     plain = {
-        "TITLE": config["title"], "GROUP_NAME": config["group_name"],
-        "COURSE": config["course"], "SEMESTER": config["semester"],
-        "MEMBERS": " · ".join(config["members"]) or "A student expedition in network science.",
+        "TITLE": config["title"],
         "REPO": config["repository_url"], "NODES": f'{summary["nodes"]:,}',
         "EDGES": f'{summary["edges"]:,}', "ISOLATE_COUNT": summary["isolate_count"],
         "GIANT": summary["largest_component"], "GIANT_SHARE": f'{summary["largest_component"]/summary["nodes"]*100:.1f}',
@@ -362,28 +365,22 @@ def render() -> list[Path]:
     if not published:
         raise ValueError("Add at least one published week before building the journal.")
     latest = published[-1]
+    archive = []
     for week in published:
         page_path(week["path"], ROOT)
         page_path(week["template"], ROOT / "templates")
-    archive = []
-    for week in published:
         number = week["number"]
-        content = f'<span class="week-number">{number:02}</span><span class="week-label">Week {number}</span>'
-        if week["status"] == "published":
-            archive.append(f'<div class="directory-row"><a class="week-entry published" href="{escape(week["path"], quote=True)}" aria-label="Read Week {number}: {escape(week["title"], quote=True)}"><span class="week-number">{number:02}</span><span class="directory-copy"><span class="week-label">WEEK {number} / {escape(week.get("topic", "FIELD NOTES"))}</span><strong>{escape(week.get("short_title", week["title"]))}</strong><span>{escape(week["summary"])}</span></span><span class="week-state">Read Week {number} ↗</span></a><a class="directory-extra" href="{escape(week.get("experience_path", week["path"]), quote=True)}">{escape(week.get("experience_label", "Explore the issue"))} <span aria-hidden="true">↗</span></a></div>')
-        else:
-            archive.append(f'<div class="week-entry upcoming">{content}<span class="week-state">Coming soon</span></div>')
+        archive.append(f'<div class="directory-row"><a class="week-entry published" href="{escape(week["path"], quote=True)}" aria-label="Read Week {number}: {escape(week["title"], quote=True)}"><span class="week-number">{number:02}</span><span class="directory-copy"><span class="week-label">WEEK {number} / {escape(week.get("topic", "FIELD NOTES"))}</span><strong>{escape(week.get("short_title", week["title"]))}</strong><span>{escape(week["summary"])}</span></span><span class="week-state">Read Week {number} ↗</span></a><a class="directory-extra" href="{escape(week.get("experience_path", week["path"]), quote=True)}">{escape(week.get("experience_label", "Explore the issue"))} <span aria-hidden="true">↗</span></a></div>')
     values.update({
         "WEEK_ENTRIES": "\n".join(archive),
-        "QUICK_ISSUES": ''.join(f'<a class="quick-issue" href="{escape(w["path"], quote=True)}"><span>{w["number"]:02}</span><div><small>WEEK {w["number"]} / {escape(w.get("topic", "FIELD NOTES"))}</small><strong>{escape(w.get("short_title", w["title"]))}</strong></div><b aria-hidden="true">↗</b></a>' for w in published[-3:]),
-        "PUBLISHED_COUNT": str(len(published)), "UPCOMING_COUNT": str(len(weeks) - len(published)),
+        "PUBLISHED_COUNT": str(len(published)),
         "LATEST_NUMBER": str(latest["number"]), "LATEST_URL": escape(latest["path"], quote=True),
         "LATEST_TITLE": escape(latest["title"]), "LATEST_SUMMARY": escape(latest["summary"]),
         "LATEST_PLATE": '<svg viewBox="0 0 440 250" role="img" aria-label="The Marvel roster has 303 pages, 1784 directed links and 17 isolated pages"><text x="0" y="65" fill="currentColor" font-size="66" font-family="Georgia">303</text><text x="0" y="95" fill="currentColor" font-size="12">PAGES</text><text x="200" y="65" fill="currentColor" font-size="66" font-family="Georgia">1,784</text><text x="200" y="95" fill="currentColor" font-size="12">DIRECTED LINKS</text><path d="M0 130H440" stroke="currentColor" opacity=".4"/><text x="0" y="205" fill="currentColor" font-size="66" font-family="Georgia">17</text><text x="110" y="180" fill="currentColor" font-size="14">Pages with no links</text><text x="110" y="203" fill="currentColor" font-size="14">inside this roster.</text></svg>',
         "LATEST_PLATE_CAPTION": 'The course’s frozen Marvel network. Links measure Wikipedia references.',
     })
     if latest['number'] == 5:
-        values.update(LATEST_PLATE=week5_svg(week5, cover=True),
+        values.update(LATEST_PLATE=week5_svg(week5),
                       LATEST_PLATE_CAPTION='Shared words, vanishing pairs. 40,570 matches at eight words; 13 at forty. Vertical scale is logarithmic.')
     elif latest['number'] == 6:
         values.update(LATEST_PLATE=week6_svg(week6),
@@ -411,8 +408,7 @@ def render() -> list[Path]:
         target = ROOT / destination
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(result, encoding="utf-8", newline="\n")
-    payload = json.dumps({"network": network, "summary": summary}, ensure_ascii=True, separators=(",", ":"))
-    (ROOT / "assets/data/network.js").write_text("window.CROSSTALK_DATA = " + payload + ";\n", encoding="utf-8", newline="\n")
+    write_bundle("network.js", "CROSSTALK_DATA", {"network": network, "summary": summary})
     # Small cover exhibits are explicit samples; full analyses stay on issues.
     philosopher_graph = week4["explorer"]
     cover_names = {"Aristotle", "Plato", "Confucius", "Voltaire", "Immanuel_Kant", "Friedrich_Nietzsche", "Thomas_Aquinas"}
@@ -438,15 +434,18 @@ def render() -> list[Path]:
                    "communityLabels": {"0": "The main exchange", "1": "The nine-page island", "2": "The isolated pages"},
                    "sampleNote": "Selected pages and real linked pairs. Drawn pairs merge directions; totals count the original directed links. Size follows incoming links.", "path": "week1/index.html#atlas"},
     }
-    (ROOT / "assets/data/cover.js").write_text("window.CROSSTALK_COVER = " + json.dumps(cover, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
+    write_bundle("cover.js", "CROSSTALK_COVER", cover)
     removal_figure = {"nodes": week3["nodes"], "removal": {key: week3["removal"][key] for key in ("trials", "seed", "denominator", "degree", "betweenness", "random")},
                       "ranking": sorted(week3["single_removal"], key=lambda node: node["betweenness_rank"])[:8]}
-    (ROOT / "assets/data/week3-figure.js").write_text("window.CROSSTALK_WEEK3_FIGURE = " + json.dumps(removal_figure, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
+    write_bundle("week3-figure.js", "CROSSTALK_WEEK3_FIGURE", removal_figure)
     puzzles = make_puzzles(network, **config.get("arcade", {}))
     (ROOT / "assets/data/puzzles.json").write_text(json.dumps(puzzles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    (ROOT / "assets/data/puzzles.js").write_text("window.CROSSTALK_PUZZLES = " + json.dumps(puzzles, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
+    write_bundle("puzzles.js", "CROSSTALK_PUZZLES", puzzles)
+
+    game = read_json(ROOT / "assets/data/week6_game.json")
+    write_bundle("week6_game.js", "CROSSTALK_VECTOR_GAME", vector_game_data(game))
+
     (ROOT / "assets/figures/hero-network.svg").write_text(hero_svg(network, summary), encoding="utf-8", newline="\n")
-    (ROOT / "assets/figures/week5-sieve.svg").write_text(week5_svg(week5), encoding="utf-8", newline="\n")
     favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#f4f0e8"/><path d="M32 9v46M9 32h46M16 16l32 32M16 48l32-32" fill="none" stroke="#8d293d" stroke-width="3"/><circle cx="32" cy="32" r="5" fill="#8d293d"/></svg>\n'
     (ROOT / "assets/favicon.svg").write_text(favicon, encoding="utf-8", newline="\n")
     (ROOT / ".nojekyll").write_text("", encoding="utf-8")
@@ -456,7 +455,7 @@ def render() -> list[Path]:
         "week3.css", "week3.js", "week4.css", "week4.js", "week5.css", "week5.js", "week6.css", "week6.js",
         "week7.css", "week7.js", "assets/data/week7.json", "assets/data/week7.js", "assets/figures/week7-distance.svg", "assets/figures/week7-distance-mobile.svg", "data/week7/README.md",
         "vector-voyage.css", "vector-voyage.js", "louvain.js", "grunge.css", "grunge.js",
-        "assets/data/week5.json", "assets/data/week5.js", "assets/figures/week5-sieve.svg", "data/raw/marvel_pages.zip", "data/week5/README.md",
+        "assets/data/week5.json", "assets/data/week5.js", "data/raw/marvel_pages.zip", "data/week5/README.md",
         "assets/data/week6_game.json", "assets/data/week6_game.js",
         "assets/data/week6.json", "assets/data/week6.js", "assets/figures/week6-name-audit.svg", "data/week6/README.md",
         "assets/data/week3.json", "assets/data/week3.js", "assets/data/week4.json", "assets/data/week4.js", "assets/figures/week3-removal.svg",

@@ -306,10 +306,6 @@
   margin-top: 5px;
 }
 
-.vv-chip .chip-bias {
-  display: none;
-}
-
 /* Interactive Workbench Grid */
 .vv-grid {
   display: grid;

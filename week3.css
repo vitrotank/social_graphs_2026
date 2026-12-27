@@ -38,8 +38,6 @@
 .w3-game-intro + .w3-section { padding-top:18px; }
 .w3-section-heading { max-width:770px; margin-bottom:26px; }
 .w3-section-heading > p:last-child { max-width:680px; }
-.w3-prose { max-width:740px; }
-.w3-prose p { margin:0 0 24px; }
 .w3-disconnect-console { display:grid; grid-template-columns:1fr 1.2fr; background:var(--w3-navy); color:var(--w3-paper); border:1px solid var(--w3-navy); }
 .w3-console-controls { padding:36px; border-right:1px solid #495c70; }
 .w3-console-controls > .w3-panel-label { color:#d4b094; margin-bottom:30px; }
@@ -66,7 +64,6 @@
 .w3-removal-figure { margin:0; padding:15px 0 22px; border-top:1px solid var(--w3-line); }
 .w3-chart-wrap { position:relative; }
 .w3-chart-scroll { overflow-x:auto; }
-.w3-chart-scroll-hint { display:none; }
 .w3-chart-wrap img { display:block; width:100%; height:auto; }
 .w3-chart-cursor { position:absolute; top:18.71%; bottom:23.55%; left:17.44%; border-left:2px dashed #172a4899; pointer-events:none; }
 .w3-removal-figure figcaption { font-size:.95rem; line-height:1.65; padding:0 24px; color:#50596a; }
@@ -135,7 +132,6 @@
   .w3-dial label { font-size:.95rem; }
   .w3-removal-figure figcaption { padding:0; }
   .w3-chart-wrap { min-width:850px; }
-  .w3-main .w3-chart-scroll-hint { display:block; font-size:.9rem; color:#50596a; margin:5px 0 16px; }
   .w3-route-console { padding:0 20px 20px; }
   .w3-route-form { grid-template-columns:1fr; gap:22px; }
   .w3-route-form .button { width:100%; }

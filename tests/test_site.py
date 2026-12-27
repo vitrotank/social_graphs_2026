@@ -71,7 +71,7 @@ class SiteTests(unittest.TestCase):
             "assets/figures/week6-name-audit.svg", "data/week6/README.md",
             "templates/week7.html", "week7.css", "week7.js", "assets/data/week7.json", "assets/data/week7.js",
             "assets/figures/week7-distance.svg", "assets/figures/week7-distance-mobile.svg", "data/week7/README.md",
-            "templates/vector-voyage.html", "vector-voyage.css", "vector-voyage.js", "assets/data/week6_game.json", "assets/data/week6_game.js",
+            "templates/vector-voyage.html", "vector-voyage.css", "vector-voyage.js", "assets/data/week6_game.json",
             "data/raw/marvel_pages.zip", "data/week5/README.md",
             "templates/week3.html", "templates/week4.html", "templates/louvain.html", "templates/switchboard.html", "templates/grunge.html",
             "week3.css", "week3.js", "week4.css", "week4.js", "louvain.js", "grunge.css", "grunge.js",
@@ -92,6 +92,12 @@ class SiteTests(unittest.TestCase):
         self.root_patch = patch.object(build, "ROOT", self.root)
         self.root_patch.start()
         self.addCleanup(self.root_patch.stop)
+
+    def read_bundle(self, name, variable):
+        text = (self.root / "assets/data" / name).read_text(encoding="utf-8")
+        prefix = f"window.{variable} = "
+        self.assertTrue(text.startswith(prefix) and text.endswith(";\n"))
+        return json.loads(text[len(prefix):-2])
 
     def test_render_is_repeatable_with_working_links_and_accessible_references(self):
         public_files = build.render()
@@ -220,10 +226,7 @@ class SiteTests(unittest.TestCase):
         config["arcade"] = {"release_hour": 18, "week_count": 3, "first_release": "2026-09-09"}
         config_path.write_text(json.dumps(config), encoding="utf-8")
         build.render()
-        javascript = (self.root / "assets/data/network.js").read_text(encoding="utf-8")
-        prefix = "window.CROSSTALK_DATA = "
-        self.assertTrue(javascript.startswith(prefix) and javascript.endswith(";\n"))
-        payload = json.loads(javascript[len(prefix):-2])
+        payload = self.read_bundle("network.js", "CROSSTALK_DATA")
         network, summary = payload["network"], payload["summary"]
         self.assertEqual(network, json.loads((self.root / "assets/data/network.json").read_text(encoding="utf-8")))
         self.assertEqual(summary, json.loads((self.root / "assets/data/summary.json").read_text(encoding="utf-8")))
@@ -242,24 +245,39 @@ class SiteTests(unittest.TestCase):
 
         # The game uses an offline JavaScript payload; its downloadable source
         # must expose exactly the same generated puzzle facts.
-        javascript = (self.root / "assets/data/puzzles.js").read_text(encoding="utf-8")
-        prefix = "window.CROSSTALK_PUZZLES = "
-        self.assertTrue(javascript.startswith(prefix) and javascript.endswith(";\n"))
-        self.assertEqual(json.loads(javascript[len(prefix):-2]),
-                         json.loads((self.root / "assets/data/puzzles.json").read_text(encoding="utf-8")))
-        puzzles = json.loads(javascript[len(prefix):-2])
+        puzzles = self.read_bundle("puzzles.js", "CROSSTALK_PUZZLES")
+        self.assertEqual(puzzles, json.loads((self.root / "assets/data/puzzles.json").read_text(encoding="utf-8")))
         self.assertEqual(puzzles["schedule"]["release_hour"], 18)
         self.assertEqual(len(puzzles["weeks"]), 3)
         self.assertEqual(puzzles["weeks"][0]["release_at"], "2026-09-09T16:00:00Z")
 
+    def test_vector_game_preserves_coordinates_and_full_download(self):
+        path = self.root / "assets/data/week6_game.json"
+        original = path.read_bytes()
+        build.render()
+        self.assertEqual(path.read_bytes(), original)
+        export = json.loads(original)
+        game = self.read_bundle("week6_game.js", "CROSSTALK_VECTOR_GAME")
+        characters = {c["id"]: c for c in game["characters"]}
+        for character, source in zip(game["characters"], export["characters"], strict=True):
+            self.assertEqual(character, {k: v for k, v in source.items() if k != "vector"})
+        for group, source in zip(game["palette"], export["palette"], strict=True):
+            self.assertEqual(group["category"], source["category"])
+            for word, term in zip(group["words"], source["words"], strict=True):
+                self.assertNotIn("vector", word)
+                for key in ("word", "dx", "dy", "dz"):
+                    self.assertEqual(word[key], term[key])
+        for mission, source in zip(game["missions"], export["missions"], strict=True):
+            for key in ("title", "briefing", "start", "target", "max_distance", "par_moves"):
+                self.assertEqual(mission[key], source[key])
+            for role in ("start", "target"):
+                hero = characters[mission[role]]
+                self.assertEqual([hero[k] for k in "xyz"], source[f"{role}_coords"])
+                self.assertEqual(mission.get(f"{role}_desc", hero["description"]), source[f"{role}_desc"])
+
     def test_editorial_exhibits_use_only_frozen_nodes_edges_and_analysis(self):
         build.render()
-        def bundle(name, variable):
-            text = (self.root / name).read_text(encoding="utf-8")
-            prefix = f"window.{variable} = "
-            self.assertTrue(text.startswith(prefix) and text.endswith(";\n"))
-            return json.loads(text[len(prefix):-2])
-        cover = bundle("assets/data/cover.js", "CROSSTALK_COVER")
+        cover = self.read_bundle("cover.js", "CROSSTALK_COVER")
         marvel = json.loads((self.root / "assets/data/network.json").read_text(encoding="utf-8"))
         philosopher = json.loads((self.root / "assets/data/week4.json").read_text(encoding="utf-8"))
         originals = {"marvel": marvel["nodes"], "philosophers": philosopher["explorer"]["nodes"]}
@@ -280,7 +298,7 @@ class SiteTests(unittest.TestCase):
                 pair = frozenset((edge["source"], edge["target"]))
                 self.assertTrue(pair <= shown)
                 self.assertIn(pair, source_pairs[name], "A cover mark must be an observed link")
-        figure = bundle("assets/data/week3-figure.js", "CROSSTALK_WEEK3_FIGURE")
+        figure = self.read_bundle("week3-figure.js", "CROSSTALK_WEEK3_FIGURE")
         source = json.loads((self.root / "assets/data/week3.json").read_text(encoding="utf-8"))
         self.assertEqual(figure["nodes"], source["nodes"])
         for key, value in figure["removal"].items():

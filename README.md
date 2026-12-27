@@ -74,7 +74,7 @@ The added investigation asks whether textual nearest neighbors survive when arti
 
 The [method and provenance](data/week6/README.md) state the tokenizer, unsmoothed TF-IDF formula, global title-word mask, ranking rules, and source checks. Outputs are [the measured results](assets/data/week6.json), a matching `assets/data/week6.js` offline bundle, and [the title-word audit figure](assets/figures/week6-name-audit.svg).
 
-Vector Drift uses the existing export in `assets/data/week6_game.json` and its matching JavaScript bundle: 28 characters, 18 palette terms, and five missions. Navigation uses the exported three-dimensional character coordinates and word displacements, with a distance-based goal. The repository does not include its trainer, PCA transform, or axis seed lists; the stored 100-dimensional vectors are not used by the navigation code. The TF-IDF audit is independently reproducible; the game export retains its original model assumptions.
+Vector Drift uses 28 characters, 18 palette terms, and five missions. The build generates `assets/data/week6_game.js` from the [full export](assets/data/week6_game.json). The game uses three-dimensional character coordinates and word displacements to measure distance to the goal. The 100-dimensional vectors stay in the download. The repository lacks the trainer, PCA transform, and axis seed lists needed to reproduce the projection. The TF-IDF audit is independently reproducible.
 
 ## Week 5: shared words, different meanings
 
