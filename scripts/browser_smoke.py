@@ -564,13 +564,17 @@ def main():
         check_editorial()
         navigate(base_url)
         registry = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
-        published_weeks = sorted(week["number"] for week in registry["weeks"] if week["status"] == "published")
+        published = sorted((w for w in registry["weeks"] if w["status"] == "published"), key=lambda w: w["number"])
+        issue_paths = [week["path"] for week in published]
         check("homepage is Crosstalk", "document.title.includes('CROSSTALK') && !!document.querySelector('.home-page')")
-        check("homepage exposes every registry week and published issue", f"document.querySelectorAll('.week-entry').length==={len(registry['weeks'])} && document.querySelectorAll('a.week-entry').length==={len(published_weeks)}")
-        check("homepage leads with the latest published week", f"document.querySelector('.latest-spread a[href]').getAttribute('href')==='week{published_weeks[-1]}/index.html'")
+        check("homepage lists exactly the published issues in order",
+              "JSON.stringify(Array.from(document.querySelectorAll('.week-entry'), e => e.getAttribute('href'))) === "
+              f"JSON.stringify({json.dumps(issue_paths)})")
+        check("homepage leads with the latest published week",
+              f"document.querySelector('.latest-spread a[href]').getAttribute('href')==={json.dumps(issue_paths[-1])}")
         check("home stays lightweight", "!window.CROSSTALK_DATA && !document.querySelector('#network-atlas')")
         check("group names rendered", "document.body.textContent.includes('Christos Diamantis') && document.body.textContent.includes('s253102') && document.body.textContent.includes('Dávid Weiner') && document.body.textContent.includes('s253347')")
-        check("clear direct week navigation", f"document.querySelectorAll('.issue-nav a').length==={len(published_weeks)+1} && !!document.querySelector('#games')")
+        check("clear direct week navigation", f"document.querySelectorAll('.issue-nav a').length==={len(issue_paths)+1} && !!document.querySelector('#games')")
         check("header no longer offers Open an issue", "!document.querySelector('header').textContent.toLowerCase().includes('open an issue')")
         check("homepage lists the separate Week 3 game", "!!document.querySelector('#games a[href=\"play/switchboard.html\"]')")
         screenshot("homepage.png", full=True)

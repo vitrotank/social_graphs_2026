@@ -1,6 +1,5 @@
 {
   "title": "CROSSTALK",
-  "group_name": "Crosstalk",
   "members": [
     "Christos Diamantis (s253102)",
     "Dávid Weiner (s253347)",
@@ -24,7 +23,6 @@
       "path": "week1/index.html",
       "template": "week1.html",
       "topic": "THE NETWORK",
-      "short_title": "Some heroes never get the call.",
       "experience_path": "play/index.html",
       "experience_label": "Play Crossed Wires"
     },
@@ -44,7 +42,6 @@
       "number": 3,
       "status": "published",
       "title": "Who holds this universe together?",
-      "short_title": "Who holds this universe together?",
       "summary": "Who keeps Marvel connected? Follow the bridges, compare network blackouts, and trace the shortest routes to Spider-Man.",
       "path": "week3/index.html",
       "template": "week3.html",
@@ -56,7 +53,6 @@
       "number": 4,
       "status": "published",
       "title": "The schools hiding in the links.",
-      "short_title": "The schools hiding in the links.",
       "summary": "Explore 1,374 philosophers, follow Aristotle between communities, and turn the dial until the network's backbone breaks.",
       "path": "week4/index.html",
       "template": "week4.html",
@@ -68,7 +64,6 @@
       "number": 5,
       "status": "published",
       "title": "Eight words. 282 pages.",
-      "short_title": "Eight words. 282 pages.",
       "summary": "One introductory phrase makes almost the entire Marvel corpus look connected. Follow the shared words, then read what survives.",
       "path": "week5/index.html",
       "template": "week5.html",
@@ -92,7 +87,6 @@
       "number": 7,
       "status": "published",
       "title": "Close words. Long way round.",
-      "short_title": "Close words. Long way round.",
       "summary": "194 of 303 textual neighbors are one hyperlink apart. Read the distant matches to find shared teams and a misleading name.",
       "path": "week7/index.html",
       "template": "week7.html",

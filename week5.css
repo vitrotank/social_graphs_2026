@@ -67,40 +67,10 @@
 .w5-sieve {
   padding: 65px 0 35px;
 }
-.w5-section-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 50px;
-  align-items: end;
-  margin-bottom: 35px;
-}
-.w5-section-heading h2 {
-  font: 400 clamp(38px, 4.5vw, 62px)/1.06 var(--serif);
-  letter-spacing: -.045em;
-}
-.w5-section-heading > p {
-  max-width: 38ch;
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--ink-muted);
-}
-.w5-section-heading .eyebrow {
-  font-size: 10px;
-  margin-bottom: 17px;
-}
 .w5-figure {
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--line);
   margin-top: 30px;
-}
-.w5-chart-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 25px;
-  font: 10px/1.7 var(--mono);
-  letter-spacing: .04em;
-  color: var(--ink-muted);
-  padding: 22px 0 0;
 }
 .w5-plot-wrap {
   padding-top: 10px;
@@ -459,9 +429,6 @@
   .w5-cover h1 {
     font-size: 86px;
   }
-  .w5-section-heading {
-    gap: 25px;
-  }
   .w5-controls {
     gap: 25px;
   }
@@ -511,17 +478,6 @@
   }
   .w5-sieve {
     padding: 42px 0 20px;
-  }
-  .w5-section-heading {
-    display: block;
-    margin-bottom: 24px;
-  }
-  .w5-section-heading h2 {
-    font-size: 38px;
-  }
-  .w5-section-heading > p {
-    font-size: 14px;
-    margin-top: 16px;
   }
   .w5-plot-wrap svg {
     min-width: 0;

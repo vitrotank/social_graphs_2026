@@ -10,13 +10,13 @@
 .cw-intro h1 { position: relative; max-width: 690px; margin: 0; font-size: clamp(55px, 6.2vw, 86px); line-height: 1; font-weight: 600; letter-spacing: -.075em; }
 .cw-intro h1 em { color: #2849c7; font-family: Georgia, serif; font-weight: 400; letter-spacing: -.07em; }
 .cw-title-star { display: inline-block; vertical-align: top; margin: 0 0 0 5px; font-family: Georgia, serif; font-size: .38em; font-weight: 400; color: #c74325; transform: rotate(-12deg); }
-.cw-deck { margin-top: 20px; font-size: 16px; line-height: 1.6; }
+.cw-deck { margin-top: 20px; line-height: 1.6; }
 .cw-shift-stamp { display: flex; align-items: center; gap: 13px; margin-bottom: 24px; font: 9px/1.7 var(--mono); letter-spacing: .09em; color: #62655c; }
 .cw-stamp-line { position: relative; flex: 1; min-width: 15px; height: 1px; background: #c5c4b7; }
 .cw-stamp-line::after { content: ""; position: absolute; right: 0; top: -3px; width: 7px; height: 7px; border: 1px solid #aeb0a0; border-radius: 50%; background: #f6f1e7; }
 .cw-stamp-line:last-child::after { left: 0; right: auto; }
 .cw-instructions { position: relative; border: 1px solid #babdae; background: #fffcf5; }
-.cw-instructions > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 17px; list-style: none; font-size: 13px; cursor: pointer; }
+.cw-instructions > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 17px; list-style: none; cursor: pointer; }
 .cw-instructions > summary::-webkit-details-marker { display: none; }
 .cw-help-sign { color: #2849c7; font: 23px/1 var(--mono); }
 .cw-instructions[open] .cw-help-sign { transform: rotate(45deg); }
@@ -66,8 +66,6 @@
 .cw-round:disabled { opacity: .8; cursor: not-allowed; }
 .cw-round:hover:not(:disabled) { background: #ecefe9; }
 .cw-round-number { display: inline-flex; grid-row: 1 / span 2; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid currentColor; border-radius: 50%; font: 11px var(--mono); }
-.cw-round-label { display: grid; gap: 3px; }
-.cw-round-label small { font-size: 13px; color: #60645c; }
 .cw-round-name { grid-column: 2; font-size: 13px; }
 .cw-round-note { display: block; grid-column: 2; font-size: 13px; line-height: 1.5; color: #60645c; }
 .cw-mission-bar { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 25px; border-bottom: 1px solid #c6c5b9; }
@@ -95,7 +93,7 @@
 .cw-svg-target { fill: #f6f1e7; font: 14px var(--mono); paint-order: stroke; stroke: #232c44; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
 .cw-svg-wire-label { fill: #c1cbff; font: 16px var(--mono); pointer-events: none; }
 .cw-port { transition: stroke .2s, fill .2s; }
-.cw-port.cw-port-matched, .cw-port.is-matched, .cw-port.cw-matched { stroke: #b8d6a4; stroke-width: 5px; }
+.cw-port.cw-port-matched { stroke: #b8d6a4; stroke-width: 5px; }
 .cw-flow { pointer-events: none; stroke: #f6c9a8; stroke-width: 4px; stroke-dasharray: 3 22; stroke-linecap: round; opacity: 0; }
 .cw-testing .cw-flow { animation: cw-signal-flow 1.4s linear; }
 @keyframes cw-signal-flow { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: -75; } }
@@ -121,7 +119,7 @@
 .cw-socket-matched .cw-socket-letter { background: #486452; }
 .cw-socket-over { border-color: #d38e78; background: #fbebe2; }
 .cw-socket-over .cw-socket-match { color: #a23b20; }
-.cw-socket-hidden, .cw-socket-blackout { border-style: dashed; background: #eceaf0; }
+.cw-socket-blackout { border-style: dashed; background: #eceaf0; }
 .cw-wires-heading { margin-top: 21px; cursor: pointer; list-style: none; }
 .cw-wires-heading::-webkit-details-marker { display: none; }
 .cw-wire-controls:not([open]) .cw-wires-heading { margin-bottom: 0; }
@@ -180,7 +178,6 @@
   .cw-workbench { padding: 20px 17px; }
   .cw-board { padding: 20px 14px; }
   .cw-wire { grid-template-columns: 13px 47px 1fr 12px; gap: 6px; }
-  .cw-wire-label { font-size: 13px; }
   .cw-round { padding: 14px 18px; }
   .cw-receipt { grid-template-columns: auto 1fr; }
   .cw-receipt-actions { grid-column: 2; max-width: 100%; }
@@ -190,7 +187,7 @@
   .cw-intro { grid-template-columns: 1fr; gap: 23px; margin-bottom: 28px; }
   .cw-intro h1 { font-size: clamp(53px, 9.9vw, 80px); }
   .cw-intro .cw-eyebrow { margin-bottom: 13px; font-size: 13px; }
-  .cw-deck { font-size: 14px; margin-top: 16px; }
+  .cw-deck { margin-top: 16px; }
   .cw-deck br { display: none; }
   .cw-shift-stamp { display: none; }
   .cw-instructions > summary { padding: 12px 16px; }
@@ -210,7 +207,6 @@
   .cw-workbench { padding: 24px; }
   .cw-sockets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cw-wire { grid-template-columns: 19px 65px 1fr 17px; min-height: 48px; gap: 12px; }
-  .cw-wire-label { font-size: 13px; }
   .cw-wire-ports { font-size: 13px; }
   .cw-wires { grid-template-columns: 1fr; }
   .cw-footnotes { gap: 35px; }
@@ -238,7 +234,6 @@
   .cw-practice-panel > p br { display: none; }
   .cw-round { grid-template-columns: 23px minmax(0, 1fr); min-height: 61px; padding: 12px 10px; font-size: 13px; gap: 7px; }
   .cw-round-number { width: 23px; height: 23px; flex-basis: 23px; font-size: 13px; }
-  .cw-round-label small { font-size: 13px; }
   .cw-round-name { font-size: 13px; }
   .cw-round-note { display: none; }
   .cw-mission-bar { flex-direction: column; gap: 17px; padding: 20px 17px; }
@@ -249,7 +244,6 @@
   .cw-stats dd { font-size: 21px; }
   .cw-board { padding: 19px 9px 18px; }
   .cw-board-heading { padding-inline: 7px; gap: 7px; }
-  .cw-board-heading .cw-eyebrow, .cw-board-heading > :last-child { font-size: 13px; }
   .cw-svg-target { font-size: 17px; }
   .cw-svg-wire-label { font-size: 19px; }
   .cw-svg-letter { font-size: 27px; }
@@ -260,7 +254,6 @@
   .cw-socket { padding: 11px 9px 8px; }
   .cw-socket h3 { font-size: 13px; }
   .cw-wire { grid-template-columns: 16px 58px 1fr 14px; gap: 8px; min-height: 53px; }
-  .cw-wire-label { font-size: 13px; }
   .cw-bottom { padding: 18px 16px 15px; }
   .cw-actions { gap: 7px; }
   .cw-action { font-size: 13px; padding: 10px 12px; gap: 9px; }
@@ -284,7 +277,6 @@
   .cw-socket-identity { gap: 6px; }
   .cw-socket-counts { gap: 3px 6px; font-size: 13px; }
   .cw-wire { grid-template-columns: 13px 51px 1fr 11px; gap: 6px; }
-  .cw-wire-label { font-size: 13px; }
   .cw-round { font-size: 13px; padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
